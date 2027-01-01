@@ -4,9 +4,9 @@ suppressPackageStartupMessages({
 options(stringsAsFactors = FALSE)
 
 dir_results <- "results/analysis"
-dir_jnha    <- "submission_packages/2026-11-04/01_JNHA"
-dir_tables  <- file.path(dir_jnha, "tables")
-dir_supp    <- file.path(dir_jnha, "supplementary")
+dir_out     <- "output"
+dir_tables  <- file.path(dir_out, "tables")
+dir_supp    <- file.path(dir_out, "supplementary")
 dir.create(dir_tables, recursive = TRUE, showWarnings = FALSE)
 dir.create(dir_supp, recursive = TRUE, showWarnings = FALSE)
 
@@ -98,7 +98,7 @@ note2 <- c(
           fmt_p(trend$p_trend[1]), fmt_p(trend$p_trend[2]), fmt_p(trend$p_trend[3]), fmt_p(trend$p_trend[4])),
   sprintf("Joint Wald test for exposure %s wave: %s = %.2f, df = %d, P = %s.",
           TIMES, CHI2, het$chisq[1], het$df[1], fmt_p(het$p[1])),
-  "The primary contrast is short sleep + restless versus the reference phenotype (6-8 h without frequent restlessness). The confirmatory test for co-occurrence is the additive interaction (RERI/AP; Table S18C).",
+  "The primary contrast is short sleep + restless versus the reference phenotype (6-8 h without frequent restlessness). The confirmatory test for co-occurrence is the additive interaction (RERI/AP; Table 3C).",
   "The other three contrasts are secondary and Holm-adjusted at the pooled level; wave-specific estimates are presented with 95% CIs.",
   "Estimates represent associations rather than causal effects."
 )
@@ -155,7 +155,7 @@ out18c <- data.frame(
 )
 
 doc18 <- read_docx()
-doc18 <- body_add_fpar(doc18, fpar(ftext("Table S18. Component outcomes, model comparison, and additive interaction",
+doc18 <- body_add_fpar(doc18, fpar(ftext("Table 3. Component outcomes, model comparison, and additive interaction",
                                          fp_text(bold = TRUE, font.size = 10, font.family = "Arial"))))
 doc18 <- body_add_fpar(doc18, fpar(ftext("A. Component outcomes (primary contrast: short sleep + restless vs. reference)",
                                          fp_text(bold = TRUE, font.size = 9, font.family = "Arial"))))
@@ -181,7 +181,7 @@ doc18 <- body_add_flextable(doc18, ftC)
 doc18 <- body_add_fpar(doc18, fpar(ftext(
   "AP, attributable proportion; CI, confidence interval; RERI, relative excess risk due to interaction; RR, risk ratio. Bootstrap 95% CIs used 2,000 replicates (clustered by participant for pooled estimates). A RERI 95% CI including 0 indicates no evidence of additive interaction. Wave-specific estimates are secondary. The wave-adjusted pooled sensitivity adds a wave indicator to the four-category model and does not alter the confirmatory criterion.",
   fp_text(font.size = 8, font.family = "Arial"))))
-print(doc18, target = file.path(dir_supp, "tableS18_components.docx"))
+print(doc18, target = file.path(dir_tables, "table3_components.docx"))
 
 flow <- read.csv(file.path(dir_results, "tableS1_sample_flow.csv"))
 n3 <- flow$n[flow$step == "persons_3waves"]
@@ -237,7 +237,7 @@ out19c <- data.frame(
 )
 
 doc19 <- read_docx()
-doc19 <- body_add_fpar(doc19, fpar(ftext(paste0("Table S19. Baseline joint sleep phenotype and four-state transitions across 2011", NDASH, "2015"),
+doc19 <- body_add_fpar(doc19, fpar(ftext(paste0("Table 4. Baseline joint sleep phenotype and four-state transitions across 2011", NDASH, "2015"),
                                          fp_text(bold = TRUE, font.size = 10, font.family = "Arial"))))
 doc19 <- body_add_fpar(doc19, fpar(ftext("A. State distribution in the longitudinal analytic sample",
                                          fp_text(bold = TRUE, font.size = 9, font.family = "Arial"))))
@@ -272,7 +272,7 @@ doc19 <- body_add_flextable(doc19, ftD19)
 doc19 <- body_add_fpar(doc19, fpar(ftext(
   "The status-family BH adjustment in Panel B is the prespecified primary multiplicity family; Panel D presents the more conservative exposure-family BH sensitivity adjustment.",
   fp_text(font.size = 8, font.family = "Arial"))))
-print(doc19, target = file.path(dir_supp, "tableS19_transitions.docx"))
+print(doc19, target = file.path(dir_tables, "table4_transitions.docx"))
 
 three_line(out18b, "Table S2. Model comparison: six-category joint model vs. main-effects model",
            c(paste0("Poisson models were fitted for likelihood-ratio (LR) and AIC comparison; main effect estimates used modified Poisson regression with robust standard errors."),
@@ -395,7 +395,7 @@ pivot_sens_clean(
   file.path(dir_results, "tableS4_definitions.csv"),
   "Table S5. Alternative gait-inclusive outcome definitions (Definition A and Definition F)",
   c("Definition A adds gait speed <1.0 m/s (2.5 m timed segment); Definition F adds gait speed <0.8 m/s (2.5 m timed segment) and is descriptive only.",
-    "Low grip strength alone is reported in Table S18A and is not repeated here. See Supplementary Note S1 regarding walking distance."),
+    "Low grip strength alone is reported in Table 3A and is not repeated here. See Supplementary Note S1 regarding walking distance."),
   file.path(dir_supp, "tableS5_definitions.docx"),
   sens_label_fn = function(s) ifelse(grepl("^S1", s),
     "Definition A (grip, chair, or gait <1.0 m/s, 2.5 m)",
@@ -660,7 +660,7 @@ s1_df <- data.frame(
     rep("Section 3.4", 2),
     rep("Section 3.4; Figure 2C", 7),
     rep("Section 3.4", 6),
-    rep("Section 3.3; Table S18C", 2),
+    rep("Section 3.3; Table 3C", 2),
     rep("Section 3.5", 3),
     "Section 3.6; Table S12",
     rep("Section 3.4; Figure 2A-B", 5),
@@ -743,8 +743,8 @@ s17_df <- data.frame(
   check.names = FALSE
 )
 three_line(s17_df, "Table S17. Consolidated summary of key estimates with 95% confidence intervals and P values",
-           c("Values are shown at the precision reported in the main text and correspond to Tables 1-2 and Tables S1-S19.",
+           c("Values are shown at the precision reported in the main text and correspond to Tables 1-4 and Tables S1-S17.",
              "aPR, adjusted prevalence ratio; AP, attributable proportion; CI, confidence interval; RERI, relative excess risk due to interaction; RR, risk ratio; RRR, relative risk ratio. Empty cells indicate quantities not applicable."),
            file.path(dir_supp, "tableS17_key_estimates.docx"), fontsize = 7.5)
 
-cat("=== JNHA tables rebuilt cleanly ===\n")
+cat("=== All tables rebuilt cleanly ===\n")

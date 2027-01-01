@@ -7,18 +7,14 @@ GE    <- "\u2265"
 TIMES <- "\u00d7"
 NDASH <- "\u2013"
 
-dir_jnha <- "submission_packages/2026-11-04/01_JNHA"
-dir_main <- file.path(dir_jnha, "figures")
-dir_supp <- file.path(dir_jnha, "supplementary", "figures")
+dir_out <- "output"
+dir_main <- file.path(dir_out, "figures")
+dir_supp <- file.path(dir_out, "supplementary", "figures")
 dir.create(dir_main, recursive = TRUE, showWarnings = FALSE)
 dir.create(dir_supp, recursive = TRUE, showWarnings = FALSE)
 
-for (ext in c(".pdf", ".tiff", ".png")) {
-  wf <- file.path(dir_supp, paste0("analysis_workflow_actual", ext))
-  if (file.exists(wf)) file.remove(wf)
-}
 
-export_jnha <- function(p, dest_dir, base_name, w_mm, h_mm) {
+export_fig <- function(p, dest_dir, base_name, w_mm, h_mm) {
   pdf_path  <- file.path(dest_dir, paste0(base_name, ".pdf"))
   tiff_path <- file.path(dest_dir, paste0(base_name, ".tiff"))
   dev_pdf <- if (isTRUE(capabilities("cairo"))) grDevices::cairo_pdf else "pdf"
@@ -161,7 +157,7 @@ pD <- ggplot(pr, aes(x = wave_f, y = prev, colour = wave_f)) +
 p1 <- mc_compose(pA, pB, pC, pD, design = "AAB\nCCD",
                  widths = c(1.15, 1.15, 1), heights = c(1, 1.18),
                  width_mm = W1, height_mm = H1, tag = "A", legend = "collect")
-export_jnha(p1, dir_main, "fig1_sample_phenotype_main", W1, H1)
+export_fig(p1, dir_main, "fig1_sample_phenotype_main", W1, H1)
 
 W2 <- 180; H2 <- 170
 f2 <- mc_font(W2)
@@ -231,7 +227,7 @@ p2C <- ggplot(sg, aes(x = aPR, y = label)) +
 
 p2 <- mc_compose(p2A, p2B, p2C, design = "AAB\nCCC", widths = c(1.15, 1.15, 1),
                  heights = c(1, 1.05), width_mm = W2, height_mm = H2, tag = "A", legend = "keep")
-export_jnha(p2, dir_main, "fig2_dose_response", W2, H2)
+export_fig(p2, dir_main, "fig2_dose_response", W2, H2)
 
 W3 <- 180; H3 <- 170
 f3 <- mc_font(W3)
@@ -301,7 +297,7 @@ p3C <- ggplot(pp, aes(x = joint_phenotype_main, y = 100 * prob, fill = status)) 
 
 p3 <- mc_compose(p3A, p3B, p3C, design = "AAAA\nBBCC", widths = c(1, 1, 1, 1),
                  heights = c(1.15, 1), width_mm = W3, height_mm = H3, tag = "A", legend = "keep")
-export_jnha(p3, dir_main, "fig3_components_transition", W3, H3)
+export_fig(p3, dir_main, "fig3_components_transition", W3, H3)
 
 miss <- read.csv("results/analysis/tableS1_missingness.csv", stringsAsFactors = FALSE)
 miss$wave_f <- factor(miss$wave, levels = 1:3, labels = c("2011", "2013", "2015"))
@@ -324,7 +320,7 @@ pS1 <- ggplot(miss, aes(x = wave_f, y = variable, fill = pct_missing)) +
   labs(x = NULL, y = NULL, subtitle = paste0("Percentage missing among participants aged ", GE, "60 years")) +
   guides(fill = guide_colourbar(raster = FALSE)) +
   theme_mc(180) + theme(panel.grid = element_blank(), axis.ticks = element_blank())
-export_jnha(pS1, dir_supp, "figS1_missingness", 180, 145)
+export_fig(pS1, dir_supp, "figS1_missingness", 180, 145)
 
 d2 <- read.csv("results/analysis/tableS3_long_restless.csv", stringsAsFactors = FALSE) %>%
   filter(grepl("^S8a", sensitivity), wave == "Pooled (GEE)")
@@ -340,7 +336,7 @@ pS2 <- ggplot(d2, aes(x = aPR, y = fct_rev(contrast))) +
   labs(x = "Adjusted prevalence ratio (log scale)", y = NULL,
        subtitle = paste0("Six-category model, pooled GEE; reference = 6", NDASH, "8 h without frequent restlessness")) +
   theme_mc(180) + theme(panel.grid.major.y = element_blank())
-export_jnha(pS2, dir_supp, "figS2_six_category", 180, 95)
+export_fig(pS2, dir_supp, "figS2_six_category", 180, 95)
 
 dA <- read.csv("results/analysis/tableS4_definitions.csv", stringsAsFactors = FALSE) %>%
   filter(wave == "Pooled (GEE)", contrast == "Short+restless") %>%
@@ -367,7 +363,7 @@ pS3 <- ggplot(d3, aes(x = aPR, y = fct_rev(def))) +
   labs(x = "Adjusted prevalence ratio (log scale)", y = NULL,
        subtitle = "Pooled GEE; short sleep + restless vs reference") +
   theme_mc(180) + theme(panel.grid.major.y = element_blank())
-export_jnha(pS3, dir_supp, "figS3_definitions", 180, 85)
+export_fig(pS3, dir_supp, "figS3_definitions", 180, 85)
 
 cc <- read.csv("results/analysis/table2_main.csv", stringsAsFactors = FALSE) %>%
   filter(wave == "Pooled (GEE)", contrast == "Short+restless", model == "Model 3") %>%
@@ -387,6 +383,6 @@ pS4 <- ggplot(d4, aes(x = aPR, y = fct_rev(method))) +
   labs(x = "Adjusted prevalence ratio (log scale)", y = NULL,
        subtitle = "Pooled association, short sleep + restless vs reference") +
   theme_mc(180) + theme(panel.grid.major.y = element_blank())
-export_jnha(pS4, dir_supp, "figS4_mi", 180, 80)
+export_fig(pS4, dir_supp, "figS4_mi", 180, 80)
 
-cat("=== All JNHA figures exported cleanly ===\n")
+cat("=== All figures exported cleanly ===\n")
