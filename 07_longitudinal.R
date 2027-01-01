@@ -3,7 +3,6 @@ suppressPackageStartupMessages({
   library(dplyr); library(tidyr); library(nnet)
 })
 options(stringsAsFactors = FALSE, contrasts = c("contr.treatment", "contr.poly"))
-source("scripts/mc_trace.R")
 
 dir_analysis <- "data/processed/charls_sarc_sleep_20261103/analysis"
 dir_results  <- "results/analysis"
@@ -17,11 +16,9 @@ ms <- base_all %>% filter(age60 == 1, !is.na(possible_sarcopenia_B),
          joint_phenotype_main = factor(joint_phenotype_main,
            levels = c("Reference","Short only","Restless only","Short+restless","Long")))
 ms <- ms[complete.cases(ms[, covs_full]), ]
-ms <- mc_checkpoint(ms, "纳入：纵向分析读入主分析完整病例（与上游一致）", id = "uid")
 
 side <- base_all %>% filter(age60 == 1, wave %in% c(2, 3)) %>%
   select(uid, wave, b = possible_sarcopenia_B, pheno = joint_phenotype_main)
-side <- mc_checkpoint(side, "旁表：2013/2015 B 与联合表型状态（并回纵向主表）", id = "uid", side = TRUE)
 
 w1 <- ms %>% filter(wave == 1) %>% select(uid, b1 = possible_sarcopenia_B,
   joint_phenotype_main, all_of(covs_full))
@@ -30,7 +27,7 @@ w3 <- side %>% filter(wave == 3) %>% select(uid, b3 = b, p3 = pheno)
 
 n3 <- w1 %>% inner_join(w2, by = "uid") %>% inner_join(w3, by = "uid") %>%
   filter(!is.na(b2), !is.na(p2), !is.na(b3), !is.na(p3)) %>% nrow()
-cat("三波齐全者（基线在主样本内）:", n3, "\n")
+cat("Three-wave measurable participants (baseline in main sample):", n3, "\n")
 
 wide <- w1 %>% inner_join(w2, by = "uid") %>% inner_join(w3, by = "uid") %>%
   filter(!is.na(b2), !is.na(p2), !is.na(b3), !is.na(p3)) %>%
@@ -44,8 +41,7 @@ wide <- w1 %>% inner_join(w2, by = "uid") %>% inner_join(w3, by = "uid") %>%
     status = factor(status, levels = c("Stable negative","Incident","Reversal","Stable positive"))
   )
 wide <- wide[complete.cases(wide[, c("status", "joint_phenotype_main", covs_full)]), ]
-wide <- mc_checkpoint(wide, "排除：非三波齐全或基线主协变量不完整（仅纵向分析）", id = "uid")
-cat("纵向主分析样本 n =", nrow(wide), "\n")
+cat("Longitudinal analytic sample n =", nrow(wide), "\n")
 print(table(wide$status))
 print(table(wide$joint_phenotype_main))
 
@@ -133,4 +129,4 @@ logit_sens <- bind_rows(logit_rows) %>%
 write.csv(logit_sens, file.path(dir_results, "table4_sensitivity_logistic.csv"), row.names = FALSE)
 
 writeLines(capture.output(sessionInfo()), file.path(dir_analysis, "sessionInfo_07_longitudinal.txt"))
-cat("=== 07 完成 ===\n"); print(counts); print(rrr); print(head(pp, 10)); print(logit_sens)
+cat("=== 07_longitudinal completed ===\n"); print(counts); print(rrr); print(head(pp, 10)); print(logit_sens)

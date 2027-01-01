@@ -3,7 +3,6 @@ suppressPackageStartupMessages({
   library(dplyr); library(tidyr); library(gtsummary); library(flextable)
   library(officer)
 })
-source("scripts/mc_trace.R")
 options(stringsAsFactors = FALSE, gtsummary.theme_pkg_msg = FALSE)
 
 dir_analysis <- "data/processed/charls_sarc_sleep_20261103/analysis"
@@ -14,7 +13,6 @@ dir.create(dir_tables, recursive = TRUE, showWarnings = FALSE)
 b  <- readRDS(file.path(dir_analysis, "analysis_base.rds"))
 ms <- readRDS(file.path(dir_analysis, "main_sample.rds"))
 b60 <- b %>% filter(age60 == 1)
-ms <- mc_checkpoint(ms, "纳入：Table 1 与描述性分析样本（主分析完整病例）", id = "uid")
 
 wilson <- function(x, n) {
   if (n == 0) return(c(NA, NA))
@@ -130,4 +128,4 @@ cmp <- bind_rows(lapply(1:3, function(w) {
 write.csv(cmp, file.path(dir_results, "tableS1d_complete_vs_excluded.csv"), row.names = FALSE)
 
 writeLines(capture.output(sessionInfo()), file.path(dir_analysis, "sessionInfo_02_descriptive.txt"))
-cat("=== 02 完成 ===\n"); print(prev); print(pheno_dist); print(cmp)
+cat("=== 02_descriptive completed ===\n"); print(prev); print(pheno_dist); print(cmp)

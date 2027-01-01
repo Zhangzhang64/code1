@@ -3,12 +3,10 @@ suppressPackageStartupMessages({
   library(dplyr); library(tidyr); library(geepack); library(sandwich); library(lmtest)
 })
 options(stringsAsFactors = FALSE)
-source("scripts/mc_trace.R")
 
 dir_analysis <- "data/processed/charls_sarc_sleep_20261103/analysis"
 dir_results  <- "results/analysis"
 b <- readRDS(file.path(dir_analysis, "main_sample.rds"))
-b <- mc_checkpoint(b, "纳入：组分结局分析读入主分析完整病例（与上游一致）", id = "uid")
 
 covs_full <- c("age","female","edu3","married","hibpe","diabe","hearte","stroke",
                "cancre","lunge","arthre","adl4","smoke_ever","drink_ever")
@@ -66,7 +64,6 @@ comp_defs <- list(list(var = "low_grip", label = "Low grip strength (C definitio
 comp_list <- list()
 for (cd in comp_defs) {
   d <- prep(b, cd$var)
-  d <- mc_checkpoint(d, paste0("纳入：", cd$label, " 可判且主协变量完整"), id = "uid")
   comp_list[[cd$var]] <- bind_rows(run_wave(d, cd$label), run_gee(d, cd$label))
 }
 comp <- bind_rows(comp_list)
@@ -94,7 +91,6 @@ d_bc <- b %>% filter(B_complete == 1, age60 == 1, !is.na(possible_sarcopenia_B),
          y = as.integer(possible_sarcopenia_B))
 d_bc <- d_bc[complete.cases(d_bc[, covs_full]), ]
 d_bc <- d_bc %>% mutate(uid_int = as.integer(factor(uid))) %>% arrange(uid, wave)
-d_bc <- mc_checkpoint(d_bc, "纳入：B_complete 敏感性样本（握力与起坐均测，主协变量完整）", id = "uid")
 bc <- bind_rows(run_wave(d_bc, "Possible sarcopenia (B, both components measured)"),
                 run_gee(d_bc, "Possible sarcopenia (B, both components measured)"))
 write.csv(bc, file.path(dir_results, "table3_components_bcomplete.csv"), row.names = FALSE)
@@ -110,7 +106,6 @@ for (cd in cont_defs) {
            y = as.numeric(.data[[cd$var]]))
   d <- d[complete.cases(d[, covs_full]), ]
   d <- d %>% mutate(uid_int = as.integer(factor(uid))) %>% arrange(uid, wave)
-  d <- mc_checkpoint(d, paste0("纳入：连续 ", cd$label, " 可测且主协变量完整"), id = "uid")
   fit <- geeglm(as.formula(paste("y ~ joint_phenotype_main + factor(wave) +",
                                  paste(covs_full, collapse = " + "))),
                 data = d, id = uid_int, waves = wave, family = gaussian(link = "identity"),
@@ -127,4 +122,4 @@ cont <- bind_rows(cont_list)
 write.csv(cont, file.path(dir_results, "table3_components_continuous.csv"), row.names = FALSE)
 
 writeLines(capture.output(sessionInfo()), file.path(dir_analysis, "sessionInfo_06_components.txt"))
-cat("=== 06 完成 ===\n"); print(comp_primary); print(bc); print(cont)
+cat("=== 06_components completed ===\n"); print(comp_primary); print(bc); print(cont)

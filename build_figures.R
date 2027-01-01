@@ -1,7 +1,7 @@
 suppressPackageStartupMessages({
   library(dplyr); library(tidyr); library(ggplot2); library(patchwork); library(forcats)
 })
-source("scripts/mc_figure.R")
+source("plot_helpers.R")
 
 GE    <- "\u2265"
 TIMES <- "\u00d7"
@@ -12,7 +12,6 @@ dir_main <- file.path(dir_out, "figures")
 dir_supp <- file.path(dir_out, "supplementary", "figures")
 dir.create(dir_main, recursive = TRUE, showWarnings = FALSE)
 dir.create(dir_supp, recursive = TRUE, showWarnings = FALSE)
-
 
 export_fig <- function(p, dest_dir, base_name, w_mm, h_mm) {
   pdf_path  <- file.path(dest_dir, paste0(base_name, ".pdf"))
@@ -28,7 +27,7 @@ fmtp  <- function(p) ifelse(is.na(p), "", ifelse(p < 0.001, "<0.001", sprintf("%
 fmtci <- function(e, l, h, d = 2) ifelse(is.na(e), "", sprintf(paste0("%.", d, "f (%.", d, "f", NDASH, "%.", d, "f)"), e, l, h))
 
 W1 <- 180; H1 <- 155
-f1 <- mc_font(W1)
+f1 <- plot_font(W1)
 
 flow <- read.csv("results/analysis/tableS1_sample_flow.csv", stringsAsFactors = FALSE)
 g  <- function(w, s) flow$n[flow$wave == w & flow$step == s]
@@ -88,7 +87,7 @@ pA <- ggplot() +
   geom_segment(aes(x = 4.44, xend = 4.69, y = 1.0, yend = 1.0),
                arrow = arrow(length = unit(1.3, "mm")), linewidth = 0.35, colour = "grey25") +
   coord_cartesian(xlim = c(0, 6.65), ylim = c(0.32, 3.74), clip = "off") +
-  theme_void(base_family = .mc_family()) +
+  theme_void(base_family = plot_family()) +
   theme(plot.margin = margin(1, 1, 1, 1, "mm"))
 
 pd <- read.csv("results/analysis/fig1b_phenotype_distribution.csv", stringsAsFactors = FALSE)
@@ -100,7 +99,7 @@ pd <- pd %>% mutate(
   lab_col = ifelse(joint_phenotype %in% c("Reference", "Short only", "Long only"), "white", "grey15"),
   lab_sz  = ifelse(pct >= 11, 2.40, 2.05)
 )
-cols6 <- mc_colors(levels(pd$joint_phenotype))
+cols6 <- plot_colors(levels(pd$joint_phenotype))
 pB <- ggplot(pd, aes(x = factor(wave, labels = c("2011", "2013", "2015")), y = pct,
                      fill = joint_phenotype)) +
   geom_col(width = 0.68, colour = "white", linewidth = 0.25) +
@@ -119,7 +118,7 @@ pB <- ggplot(pd, aes(x = factor(wave, labels = c("2011", "2013", "2015")), y = p
          "2011: 2896/780/825/1526/482/90\n",
          "2013: 3090/1156/872/1512/524/112\n",
          "2015: 3660/1237/1095/1872/797/164")) +
-  theme_mc(W1) + theme(legend.position = "bottom", legend.text = element_text(size = 7),
+  theme_pub(W1) + theme(legend.position = "bottom", legend.text = element_text(size = 7),
                        legend.key.height = unit(2.6, "mm"), legend.key.width = unit(2.6, "mm"),
                        plot.caption = element_text(size = 6.8, hjust = 0, lineheight = 0.92)) +
   guides(fill = guide_legend(ncol = 2, byrow = TRUE))
@@ -127,7 +126,7 @@ pB <- ggplot(pd, aes(x = factor(wave, labels = c("2011", "2013", "2015")), y = p
 fr <- read.csv("results/analysis/fig1c_forest.csv", stringsAsFactors = FALSE)
 fr$wave <- factor(fr$wave, levels = c("1", "2", "3", "Pooled (GEE)"),
                   labels = c("2011", "2013", "2015", "Pooled (GEE)"))
-colw <- mc_colors(c("Wave 1", "Wave 2", "Wave 3", "Pooled (GEE)"))
+colw <- plot_colors(c("Wave 1", "Wave 2", "Wave 3", "Pooled (GEE)"))
 names(colw) <- c("2011", "2013", "2015", "Pooled (GEE)")
 fr$lab <- sprintf(paste0("%.2f (%.2f", NDASH, "%.2f)"), fr$aPR, fr$ci_lo, fr$ci_hi)
 pC <- ggplot(fr, aes(x = aPR, y = wave, colour = wave)) +
@@ -139,7 +138,7 @@ pC <- ggplot(fr, aes(x = aPR, y = wave, colour = wave)) +
   scale_colour_manual(values = colw, guide = "none") +
   labs(x = "Adjusted prevalence ratio (log scale)", y = NULL,
        subtitle = "Short sleep + restless vs reference; aPR (95% CI)") +
-  theme_mc(W1) + theme(panel.grid.major.y = element_blank(),
+  theme_pub(W1) + theme(panel.grid.major.y = element_blank(),
                        axis.text.y = element_text(size = f1$tick))
 
 pr <- read.csv("results/analysis/table1b_prevalence.csv", stringsAsFactors = FALSE)
@@ -152,15 +151,14 @@ pD <- ggplot(pr, aes(x = wave_f, y = prev, colour = wave_f)) +
   labs(x = NULL, y = "Possible sarcopenia (%)",
        subtitle = sprintf("Denominators: %s / %s / %s",
          format(pr$n[1], big.mark = ","), format(pr$n[2], big.mark = ","), format(pr$n[3], big.mark = ","))) +
-  theme_mc(W1)
+  theme_pub(W1)
 
-p1 <- mc_compose(pA, pB, pC, pD, design = "AAB\nCCD",
-                 widths = c(1.15, 1.15, 1), heights = c(1, 1.18),
-                 width_mm = W1, height_mm = H1, tag = "A", legend = "collect")
+p1 <- compose_panels(pA, pB, pC, pD, design = "AAB\nCCD",
+                 widths = c(1.15, 1.15, 1), heights = c(1, 1.18), tag = "A", legend = "collect")
 export_fig(p1, dir_main, "fig1_sample_phenotype_main", W1, H1)
 
 W2 <- 180; H2 <- 170
-f2 <- mc_font(W2)
+f2 <- plot_font(W2)
 
 rc  <- read.csv("results/analysis/table2f_rcs_pooled.csv")
 rt  <- read.csv("results/analysis/table2h_rcs_tests.csv")
@@ -181,13 +179,13 @@ p2A <- ggplot(rc, aes(x = sleep_hours, y = aPR)) +
   scale_x_continuous(limits = c(0.5, 12), breaks = 1:12) +
   labs(x = "Self-reported sleep duration (h/night)", y = "Adjusted prevalence ratio (log scale)",
        subtitle = sprintf("Reference = 7 h; P for nonlinearity %s", fmtp(rp))) +
-  theme_mc(W2) + theme(panel.grid.major.y = element_blank())
+  theme_pub(W2) + theme(panel.grid.major.y = element_blank())
 
 rs <- read.csv("results/analysis/table2i_rcs_restless.csv")
 it <- read.csv("results/analysis/table2i_rcs_restless_test.csv")
 rs$stratum <- factor(rs$stratum, levels = c("Restless not frequent", "Restless frequent"))
 levels(rs$stratum) <- c("Not frequent", "Frequent")
-colr <- mc_colors(c("Not frequent", "Frequent"))
+colr <- plot_colors(c("Not frequent", "Frequent"))
 p2B <- ggplot(rs, aes(x = sleep_hours, y = aPR, colour = stratum, fill = stratum, linetype = stratum)) +
   geom_hline(yintercept = 1, linetype = "dashed", colour = "grey55", linewidth = 0.3) +
   geom_vline(xintercept = 7, linetype = "dotted", colour = "grey45", linewidth = 0.35) +
@@ -201,7 +199,7 @@ p2B <- ggplot(rs, aes(x = sleep_hours, y = aPR, colour = stratum, fill = stratum
   scale_x_continuous(limits = c(0.5, 12), breaks = c(1, 3, 6, 9, 12)) +
   labs(x = "Self-reported sleep duration (h/night)", y = "Adjusted prevalence ratio (log scale)",
        subtitle = sprintf("Spline %s restlessness: P = %s", TIMES, fmtp(it$p[1]))) +
-  theme_mc(W2) + theme(legend.position = "bottom", legend.title = element_blank(),
+  theme_pub(W2) + theme(legend.position = "bottom", legend.title = element_blank(),
                        legend.text = element_text(size = 7), panel.grid.major.y = element_blank()) +
   guides(colour = guide_legend(nrow = 1), fill = guide_legend(nrow = 1), linetype = guide_legend(nrow = 1))
 
@@ -222,15 +220,15 @@ p2C <- ggplot(sg, aes(x = aPR, y = label)) +
                 labels = function(x) sprintf("%.1f", x)) +
   labs(x = "Adjusted prevalence ratio (log scale); short sleep + restless vs reference", y = NULL,
        subtitle = "Exploratory subgroups; right column = P for interaction") +
-  theme_mc(W2) + theme(panel.grid.major.y = element_blank(),
+  theme_pub(W2) + theme(panel.grid.major.y = element_blank(),
                        axis.text.y = element_text(size = f2$tick))
 
-p2 <- mc_compose(p2A, p2B, p2C, design = "AAB\nCCC", widths = c(1.15, 1.15, 1),
-                 heights = c(1, 1.05), width_mm = W2, height_mm = H2, tag = "A", legend = "keep")
+p2 <- compose_panels(p2A, p2B, p2C, design = "AAB\nCCC", widths = c(1.15, 1.15, 1),
+                 heights = c(1, 1.05), tag = "A", legend = "keep")
 export_fig(p2, dir_main, "fig2_dose_response", W2, H2)
 
 W3 <- 180; H3 <- 170
-f3 <- mc_font(W3)
+f3 <- plot_font(W3)
 
 cp <- read.csv("results/analysis/fig3a_components.csv", stringsAsFactors = FALSE)
 cp$outcome_short <- ifelse(grepl("grip", cp$outcome), "Low grip strength", "Slow chair stand")
@@ -248,7 +246,7 @@ p3A <- ggplot(cp, aes(x = aPR, y = fct_rev(wave), colour = wave)) +
   scale_colour_manual(values = colw, guide = "none") +
   labs(x = "Adjusted prevalence ratio (log scale)", y = NULL,
        subtitle = "Short sleep + restless vs reference; aPR (95% CI)") +
-  theme_mc(W3) + theme(panel.grid.major.y = element_blank(),
+  theme_pub(W3) + theme(panel.grid.major.y = element_blank(),
                        strip.text = element_text(size = f3$axis, face = "bold"),
                        axis.text.y = element_text(size = f3$tick))
 
@@ -272,7 +270,7 @@ p3B <- ggplot(rr, aes(x = est, y = fct_rev(row))) +
   labs(x = "Estimate (RR scale)", y = NULL,
        subtitle = "Bootstrap 95% CI (2,000 replicates); 0 = no additive interaction",
        caption = mult_lab) +
-  theme_mc(W3) + theme(panel.grid.major.y = element_blank(),
+  theme_pub(W3) + theme(panel.grid.major.y = element_blank(),
                        plot.caption = element_text(size = 7, hjust = 0))
 
 pp <- read.csv("results/analysis/fig3c_transition.csv", stringsAsFactors = FALSE)
@@ -280,7 +278,7 @@ pp$status <- factor(pp$status, levels = c("Stable negative", "Incident", "Revers
 pp$joint_phenotype_main <- factor(pp$joint_phenotype_main,
   levels = c("Reference", "Short only", "Restless only", "Short+restless", "Long"))
 pp$lab_col <- ifelse(pp$status %in% c("Reversal", "Stable positive"), "white", "grey15")
-col4 <- mc_colors(levels(pp$status))
+col4 <- plot_colors(levels(pp$status))
 p3C <- ggplot(pp, aes(x = joint_phenotype_main, y = 100 * prob, fill = status)) +
   geom_col(width = 0.68, colour = "white", linewidth = 0.25) +
   geom_text(aes(group = status, label = ifelse(100 * prob >= 6, sprintf("%.1f", 100 * prob), ""), colour = lab_col),
@@ -291,12 +289,12 @@ p3C <- ggplot(pp, aes(x = joint_phenotype_main, y = 100 * prob, fill = status)) 
   scale_x_discrete(labels = c("Reference", "Short only", "Restless only", "Short+restless", "Long")) +
   labs(x = "Baseline joint sleep phenotype", y = "Predicted probability (%)",
        subtitle = "Reference covariate profile; four-state transitions") +
-  theme_mc(W3) + theme(legend.position = "bottom", legend.text = element_text(size = 7),
+  theme_pub(W3) + theme(legend.position = "bottom", legend.text = element_text(size = 7),
                        axis.text.x = element_text(angle = 20, hjust = 1)) +
   guides(fill = guide_legend(nrow = 2, byrow = TRUE))
 
-p3 <- mc_compose(p3A, p3B, p3C, design = "AAAA\nBBCC", widths = c(1, 1, 1, 1),
-                 heights = c(1.15, 1), width_mm = W3, height_mm = H3, tag = "A", legend = "keep")
+p3 <- compose_panels(p3A, p3B, p3C, design = "AAAA\nBBCC", widths = c(1, 1, 1, 1),
+                 heights = c(1.15, 1), tag = "A", legend = "keep")
 export_fig(p3, dir_main, "fig3_components_transition", W3, H3)
 
 miss <- read.csv("results/analysis/tableS1_missingness.csv", stringsAsFactors = FALSE)
@@ -319,7 +317,7 @@ pS1 <- ggplot(miss, aes(x = wave_f, y = variable, fill = pct_missing)) +
   scale_fill_gradient(low = "#F2F2F2", high = "#384D7A", name = "Missing (%)") +
   labs(x = NULL, y = NULL, subtitle = paste0("Percentage missing among participants aged ", GE, "60 years")) +
   guides(fill = guide_colourbar(raster = FALSE)) +
-  theme_mc(180) + theme(panel.grid = element_blank(), axis.ticks = element_blank())
+  theme_pub(180) + theme(panel.grid = element_blank(), axis.ticks = element_blank())
 export_fig(pS1, dir_supp, "figS1_missingness", 180, 145)
 
 d2 <- read.csv("results/analysis/tableS3_long_restless.csv", stringsAsFactors = FALSE) %>%
@@ -335,7 +333,7 @@ pS2 <- ggplot(d2, aes(x = aPR, y = fct_rev(contrast))) +
                 labels = function(x) sprintf("%.1f", x)) +
   labs(x = "Adjusted prevalence ratio (log scale)", y = NULL,
        subtitle = paste0("Six-category model, pooled GEE; reference = 6", NDASH, "8 h without frequent restlessness")) +
-  theme_mc(180) + theme(panel.grid.major.y = element_blank())
+  theme_pub(180) + theme(panel.grid.major.y = element_blank())
 export_fig(pS2, dir_supp, "figS2_six_category", 180, 95)
 
 dA <- read.csv("results/analysis/tableS4_definitions.csv", stringsAsFactors = FALSE) %>%
@@ -362,7 +360,7 @@ pS3 <- ggplot(d3, aes(x = aPR, y = fct_rev(def))) +
                 labels = function(x) sprintf("%.1f", x)) +
   labs(x = "Adjusted prevalence ratio (log scale)", y = NULL,
        subtitle = "Pooled GEE; short sleep + restless vs reference") +
-  theme_mc(180) + theme(panel.grid.major.y = element_blank())
+  theme_pub(180) + theme(panel.grid.major.y = element_blank())
 export_fig(pS3, dir_supp, "figS3_definitions", 180, 85)
 
 cc <- read.csv("results/analysis/table2_main.csv", stringsAsFactors = FALSE) %>%
@@ -382,7 +380,7 @@ pS4 <- ggplot(d4, aes(x = aPR, y = fct_rev(method))) +
                 labels = function(x) sprintf("%.1f", x)) +
   labs(x = "Adjusted prevalence ratio (log scale)", y = NULL,
        subtitle = "Pooled association, short sleep + restless vs reference") +
-  theme_mc(180) + theme(panel.grid.major.y = element_blank())
+  theme_pub(180) + theme(panel.grid.major.y = element_blank())
 export_fig(pS4, dir_supp, "figS4_mi", 180, 80)
 
 cat("=== All figures exported cleanly ===\n")

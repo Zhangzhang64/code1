@@ -2,7 +2,6 @@ set.seed(20261103)
 suppressPackageStartupMessages({
   library(dplyr); library(tidyr); library(geepack); library(lmtest); library(epiR)
 })
-source("scripts/mc_trace.R")
 options(stringsAsFactors = FALSE)
 
 dir_analysis <- "data/processed/charls_sarc_sleep_20261103/analysis"
@@ -25,7 +24,6 @@ ms <- ms %>% mutate(
 covs_full <- c("age","female","edu3","married","hibpe","diabe","hearte","stroke",
                "cancre","lunge","arthre","adl4","smoke_ever","drink_ever")
 covs_str <- paste(covs_full, collapse = " + ")
-ms <- mc_checkpoint(ms, "纳入：模型比较与加性交互样本（主分析完整病例）", id = "uid")
 
 cmp_list <- list()
 for (w in 1:3) {
@@ -81,7 +79,6 @@ write.csv(cmp_all, file.path(dir_results, "tableS2_model_comparison.csv"), row.n
 sub <- ms %>% filter(joint_phenotype_main != "Long") %>%
   mutate(pheno4 = factor(joint_phenotype_main,
     levels = c("Reference","Short only","Restless only","Short+restless")))
-sub <- mc_checkpoint(sub, "纳入：加性交互子集（非长睡者 2×2）", id = "uid")
 
 X <- model.matrix(as.formula(paste("~ pheno4 +", covs_str)), data = sub)
 y <- sub$y
@@ -196,5 +193,5 @@ cell_n <- sub %>% count(pheno4, name = "n")
 write.csv(cell_n, file.path(dir_results, "table3_reri_cells.csv"), row.names = FALSE)
 
 writeLines(capture.output(sessionInfo()), file.path(dir_analysis, "sessionInfo_04_comparison.txt"))
-cat("=== 04 完成 ===\n"); print(cmp_all); print(reri_tab); print(cell_n)
+cat("=== 04_model_comparison_interaction completed ===\n"); print(cmp_all); print(reri_tab); print(cell_n)
 if (!is.null(delta_tab)) print(delta_tab)

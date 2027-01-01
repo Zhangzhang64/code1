@@ -3,7 +3,6 @@ suppressPackageStartupMessages({
   library(dplyr); library(geepack); library(sandwich); library(EValue); library(mice)
 })
 options(stringsAsFactors = FALSE)
-source("scripts/mc_trace.R")
 
 dir_analysis <- "data/processed/charls_sarc_sleep_20261103/analysis"
 dir_results  <- "results/analysis"
@@ -19,7 +18,6 @@ mi_dat <- base_all %>% filter(age60 == 1, !is.na(possible_sarcopenia_B), !is.na(
          edu3 = factor(edu3, levels = c("Primary or below","Middle school","High school or above"))) %>%
   select(all_of(c("y","joint_phenotype_main","wave","uid", covs_full,
                   "bmi","waist_cm","sleep_hours","restless","grip_kg","chair5_sec","walk_speed_mps")))
-mi_dat <- mc_checkpoint(mi_dat, "旁表：S4 多重插补样本（从已保存插补对象恢复）", id = "uid", side = TRUE)
 stopifnot(nrow(mi_dat) == imp$data %>% nrow())
 
 rubin_combine <- function(Qs, Us) {
@@ -86,4 +84,4 @@ ev_out <- data.frame(estimate = a, ci_lo = lo, ci_hi = hi,
 write.csv(ev_out, file.path(dir_results, "tableS14_evalue.csv"), row.names = FALSE)
 
 writeLines(capture.output(sessionInfo()), file.path(dir_analysis, "sessionInfo_08c_mi.txt"))
-cat("=== S4/S14 完成 ===\n"); print(mi_out); print(ev_out)
+cat("=== 08c_mi_fit completed ===\n"); print(mi_out); print(ev_out)

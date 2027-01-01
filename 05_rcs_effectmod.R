@@ -3,13 +3,11 @@ suppressPackageStartupMessages({
   library(dplyr); library(tidyr); library(rms); library(Hmisc); library(geepack); library(lmtest)
 })
 options(stringsAsFactors = FALSE, datadist = "dd")
-source("scripts/mc_trace.R")
 
 dir_analysis <- "data/processed/charls_sarc_sleep_20261103/analysis"
 dir_results  <- "results/analysis"
 
 ms <- readRDS(file.path(dir_analysis, "main_sample.rds"))
-ms <- mc_checkpoint(ms, "纳入：RCS 分析读入主分析完整病例（与上游一致）", id = "uid")
 ms <- ms %>% mutate(
   edu3 = factor(edu3, levels = c("Primary or below","Middle school","High school or above")),
   joint_phenotype_main = factor(joint_phenotype_main,
@@ -22,7 +20,6 @@ covs_full <- c("age","female","edu3","married","hibpe","diabe","hearte","stroke"
                "cancre","lunge","arthre","adl4","smoke_ever","drink_ever")
 
 ms_rcs <- ms %>% filter(!is.na(sleep_rcs))
-ms_rcs <- mc_checkpoint(ms_rcs, "排除：RCS 分析不纳入睡眠 0 h 或 >12 h（仅 RCS；主分析保留）", id = "uid")
 cat("RCS sample n =", nrow(ms_rcs), " (excluded 0/>12 h: ", nrow(ms) - nrow(ms_rcs), ")\n", sep = "")
 
 rcs_basis_check <- rms::rcs(ms_rcs$sleep_rcs, parms = 4, inclx = TRUE)
@@ -341,6 +338,6 @@ dist <- ms_rcs %>% mutate(bin = floor(sleep_rcs * 2) / 2) %>%
 write.csv(dist, file.path(dir_results, "table2l_rcs_distribution.csv"), row.names = FALSE)
 
 writeLines(capture.output(sessionInfo()), file.path(dir_analysis, "sessionInfo_05_rcs.txt"))
-cat("=== 05 完成 ===\n")
+cat("=== 05_rcs_effectmod completed ===\n")
 print(bind_rows(wave_tests, pooled_test)); print(sub_out)
 cat("restless x spline interaction P =", px, "\n")

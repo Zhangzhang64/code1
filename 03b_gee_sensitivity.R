@@ -3,12 +3,10 @@ suppressPackageStartupMessages({
   library(dplyr); library(geepack)
 })
 options(stringsAsFactors = FALSE)
-source("scripts/mc_trace.R")
 
 dir_analysis <- "data/processed/charls_sarc_sleep_20261103/analysis"
 dir_results  <- "results/analysis"
 ms <- readRDS(file.path(dir_analysis, "main_sample.rds"))
-ms <- mc_checkpoint(ms, "纳入：GEE 敏感性分析读入主分析完整病例（与上游一致）", id = "uid")
 ms <- ms %>% mutate(
   edu3 = factor(edu3, levels = c("Primary or below","Middle school","High school or above")),
   joint_phenotype_main = factor(joint_phenotype_main,
@@ -32,7 +30,6 @@ extract_gee <- function(fit, sample_label, n, events) {
 k <- ms %>% count(uid, name = "k")
 ids3 <- k$uid[k$k == 3]
 ms3 <- ms %>% filter(uid %in% ids3)
-ms3 <- mc_checkpoint(ms3, "纳入：GEE 三波齐全敏感性样本（三波均有观测且主协变量完整）", id = "uid")
 cat("Three-wave balanced: persons =", n_distinct(ms3$uid), "; person-waves =", nrow(ms3), "\n")
 fit3 <- geeglm(as.formula(paste("y ~", rhs)), data = ms3, id = uid_int, waves = wave,
                family = poisson(link = "log"), corstr = "exchangeable", std.err = "san.se")
@@ -57,4 +54,4 @@ cor_tab <- bind_rows(cor_rows) %>% select(correlation, contrast, n, aPR, ci_lo, 
 write.csv(cor_tab, file.path(dir_results, "table2m_gee_corstr.csv"), row.names = FALSE)
 
 writeLines(capture.output(sessionInfo()), file.path(dir_analysis, "sessionInfo_03b_gee.txt"))
-cat("=== 03b 完成 ===\n"); print(tab3); print(cor_tab)
+cat("=== 03b_gee_sensitivity completed ===\n"); print(tab3); print(cor_tab)

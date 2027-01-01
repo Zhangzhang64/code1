@@ -4,8 +4,6 @@ suppressPackageStartupMessages({
 })
 options(stringsAsFactors = FALSE)
 
-source("scripts/mc_trace.R")
-
 proj <- "."
 csv_main <- file.path(proj, "data/processed/charls_sarc_sleep_20261103/deliverables/data/charls_sarc_sleep_2011_2015.csv")
 f_harm   <- file.path(proj, "data/aging_root/harmonized/H_CHARLS_D_Data.dta")
@@ -21,7 +19,6 @@ dir.create(dir_results,  recursive = TRUE, showWarnings = FALSE)
 
 df <- read.csv(csv_main, stringsAsFactors = FALSE, fileEncoding = "UTF-8")
 stopifnot(nrow(df) == 57417)
-df <- mc_checkpoint(df, "纳入：交付主表 2011/2013/2015 全部行（全年龄）", id = "uid")
 
 h <- read_dta(f_harm, col_select = any_of(c("ID",
       "r1smokev","r2smokev","r3smokev","r1drinkev","r2drinkev","r3drinkev",
@@ -53,7 +50,6 @@ smoke_long <- bind_rows(lapply(1:3, function(w) {
 n0 <- nrow(df)
 df <- left_join(df, smoke_long, by = c("uid", "wave"))
 stopifnot(nrow(df) == n0)
-df <- mc_checkpoint(df, "并入吸烟/饮酒（ever，harmonized r{w}smokev / r{w}drinkev）", id = "uid")
 
 items <- sprintf("dc0%02d", 9:18)
 items9 <- setdiff(items, "dc015")
@@ -102,17 +98,15 @@ for (w in c("1","2","3")) {
 cesd_long <- bind_rows(cesd_list) %>%
   filter(!is.na(uid)) %>%
   filter(!duplicated(paste(uid, wave)))
-cesd_long <- mc_checkpoint(cesd_long, "旁表：CES-D 条目逐人逐波（dc009–dc018，0–3 计分）", id = "uid", side = TRUE)
 cesd_long <- cesd_long[, c("uid","wave","cesd9")]
 cesd_check <- bind_rows(cesd_check)
 write.csv(cesd_check, file.path(dir_results, "tableS1b_cesd_check.csv"), row.names = FALSE)
 if (any(abs(cesd_check$mean_diff) > 1e-8) || any(cesd_check$pearson_r < 0.999999)) {
-  stop("CES-D 对拍失败：10 条 0–3 总分与 harmonized r{w}cesd10 不一致，停止并按方案核查码本")
+  stop("CES-D validation failed: 10-item sum score does not match harmonized r{w}cesd10")
 }
 n0 <- nrow(df)
 df <- left_join(df, cesd_long, by = c("uid", "wave"))
 stopifnot(nrow(df) == n0)
-df <- mc_checkpoint(df, "并入 CES-D-9（敏感性协变量，dc009–dc018 剔除 dc015）", id = "uid")
 
 df <- df %>% mutate(
   grip_kg        = ifelse(!is.na(grip_kg)        & grip_kg == 0,        NA_real_, grip_kg),
@@ -122,7 +116,6 @@ df <- df %>% mutate(
   height_m       = ifelse(!is.na(height_m)       & height_m < 1.2,      NA_real_, height_m),
   waist_cm       = ifelse(!is.na(waist_cm)       & waist_cm < 20,       NA_real_, waist_cm)
 )
-df <- mc_checkpoint(df, "极端值按预设规则置缺失（握力=0、起坐<=1s、步速>3m/s、BMI>60或<12、身高<1.2m、腰围<20cm）", id = "uid")
 
 any_pos <- function(...) {
   m <- cbind(...)
@@ -196,8 +189,6 @@ df$joint_phenotype_main <- factor(df$joint_phenotype_main,
 df$age60 <- as.integer(!is.na(df$age) & df$age >= 60)
 df <- df %>% mutate(wave = as.integer(wave))
 
-df <- mc_checkpoint(df, "纳入：派生分析变量（B/C/A/F 口径、联合表型、协变量重编码）", id = "uid")
-
 covs_main <- c("age","female","education","marital","hibpe","diabe","hearte","stroke",
                "cancre","lunge","arthre","adl4","smoke_ever","drink_ever")
 d60 <- df %>% filter(age60 == 1)
@@ -253,11 +244,11 @@ extra <- data.frame(
   denominator = c(NA, persons_any, n3, NA, NA, sum_both, NA, NA),
   pct = c(NA, round(100*n3/persons_any,1), round(100*n3_cov/n3,1), NA, NA,
           global_retention, NA, NA),
-  note = c("≥60 岁，任一波 B+联合表型双可判的唯一个体",
-           "三波 B+联合表型均可判", "三波齐全且三波主分析协变量完整",
-           "任一波双可判且该波主分析协变量完整的 person-wave 并集",
-           "上述并集的唯一个体数", "三波完整病例合计 / 三波双可判合计",
-           if (nzchar(wave_min_below4k)) paste0("波次 ", wave_min_below4k) else "无",
+  note = c("Unique participants aged >=60 with measurable outcome and joint phenotype in any wave",
+           "Measurable outcome and joint phenotype across all three waves", "Complete main covariates across all three waves",
+           "Person-waves with measurable outcome, joint phenotype, and complete main covariates",
+           "Unique participants in pooled GEE sample", "Three-wave complete-case retention among measurable person-waves",
+           if (nzchar(wave_min_below4k)) paste0("Wave ", wave_min_below4k) else "None",
            switch_rule)
 )
 flow_out <- bind_rows(
@@ -279,11 +270,10 @@ saveRDS(analysis_base, file.path(dir_analysis, "analysis_base.rds"))
 
 main_sample <- d_cov
 saveRDS(main_sample, file.path(dir_analysis, "main_sample.rds"))
-main_sample <- mc_checkpoint(main_sample, "纳入：主分析完整病例样本（≥60，B+联合表型双可判，主协变量完整）", id = "uid")
 
 writeLines(capture.output(sessionInfo()), file.path(dir_analysis, "sessionInfo_01_data_prep.txt"))
 
-cat("\n=== S1 完成 ===\n")
+cat("\n=== 01_data_prep completed ===\n")
 print(flow_out)
 cat("\nGlobal retention:", global_retention, "% | switch:", switch_rule, "\n")
 cat("GEE person-wave:", gee_personwave, " unique persons:", gee_persons, "\n")

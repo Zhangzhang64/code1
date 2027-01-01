@@ -2,7 +2,6 @@ set.seed(20261103)
 suppressPackageStartupMessages({
   library(dplyr); library(tidyr); library(geepack); library(sandwich); library(lmtest)
 })
-source("scripts/mc_trace.R")
 options(stringsAsFactors = FALSE)
 
 dir_analysis <- "data/processed/charls_sarc_sleep_20261103/analysis"
@@ -20,7 +19,6 @@ ms <- ms %>% mutate(
 covs_demo <- c("age","female","edu3","married")
 covs_full <- c(covs_demo, "hibpe","diabe","hearte","stroke","cancre","lunge","arthre","adl4",
                "smoke_ever","drink_ever")
-ms <- mc_checkpoint(ms, "纳入：主关联模型样本（≥60，主分析完整病例）", id = "uid")
 
 rhs1 <- "joint_phenotype_main"
 rhs2 <- paste(c(rhs1, covs_demo), collapse = " + ")
@@ -176,4 +174,4 @@ diag <- tibble(
 write.csv(diag, file.path(dir_results, "table2e_diagnostics.csv"), row.names = FALSE)
 
 writeLines(capture.output(sessionInfo()), file.path(dir_analysis, "sessionInfo_03_main_models.txt"))
-cat("=== 03 完成 ===\n"); print(main_out); print(wave_het); print(trend_out); print(diag)
+cat("=== 03_main_models completed ===\n"); print(main_out); print(wave_het); print(trend_out); print(diag)
